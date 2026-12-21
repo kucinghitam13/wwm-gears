@@ -1,108 +1,13 @@
+// Entry point: wires the page to the data, rules, profile state and dialog modules.
+// Load order is set in index.html.
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'wwm-gears-profiles';
-  const ROWS_PER_GEAR = 5;
-
-  // Gear layout: two rows of four slots.
-  const GEAR_ROWS = [
-    ['Primary', 'Secondary', 'Helm', 'Chestpiece'],
-    ['Disc', 'Pendant', 'Greaves', 'Bracer'],
-  ];
-  const GEAR_SLOTS = GEAR_ROWS.flat();
-
-  // Martial arts and the weapon each one uses.
-  const MARTIAL_ARTS = [
-    { family: 'Bamboocut Draught', name: 'Skystrike Gauntlets', weapon: 'Gauntlets' },
-    { family: 'Bamboocut Draught', name: 'Riven Twinblades', weapon: 'Dual Blades' },
-    { family: 'Bamboocut Wind', name: 'Infrenal Twinblades', weapon: 'Dual Blades' },
-    { family: 'Bamboocut Wind', name: 'Mortal Rope Dart', weapon: 'Rope Dart' },
-    { family: 'Bamboocut Kite', name: 'Heavenwill Gauntlets', weapon: 'Gauntlets' },
-    { family: 'Bamboocut Kite', name: 'Skygrasp Rope Dart', weapon: 'Rope Dart' },
-    { family: 'Bamboocut Dust', name: 'Everspring Umbrella', weapon: 'Umbrella' },
-    { family: 'Bamboocut Dust', name: 'Unfettered Rope Dart', weapon: 'Rope Dart' },
-    { family: 'Bellstrike Splendor', name: 'Nameless Sword', weapon: 'Sword' },
-    { family: 'Bellstrike Splendor', name: 'Nameless Spear', weapon: 'Spear' },
-    { family: 'Bellstrike Umbra', name: 'Strategic Sword', weapon: 'Sword' },
-    { family: 'Bellstrike Umbra', name: 'Heavenquaker Spear', weapon: 'Spear' },
-    { family: 'Bellstrike Bolt', name: 'Trialedge Spear', weapon: 'Spear' },
-    { family: 'Bellstrike Bolt', name: 'Peakwane Spear', weapon: 'Spear' },
-    { family: 'Silkbind Deluge', name: 'Panacea Fan', weapon: 'Fan' },
-    { family: 'Silkbind Deluge', name: 'Soulshade Umbrella', weapon: 'Umbrella' },
-    { family: 'Silkbind Jade', name: 'Vernal Umbrella', weapon: 'Umbrella' },
-    { family: 'Silkbind Jade', name: 'Inkwell Fan', weapon: 'Fan' },
-    { family: 'Silkbind Wings', name: 'Museflow Waist Drum', weapon: 'Waist Drum' },
-    { family: 'Silkbind Wings', name: 'Willowbend Fan', weapon: 'Fan' },
-    { family: 'Stonesplit Might', name: 'Thundercry Blade', weapon: 'Mo Blade' },
-    { family: 'Stonesplit Might', name: 'Stormbreaker Spear', weapon: 'Spear' },
-    { family: 'Stonesplit Strength', name: 'Snowparting Blade', weapon: 'Heng Blade' },
-    { family: 'Stonesplit Strength', name: 'Phalanxbane Blade', weapon: 'Mo Blade' },
-  ];
-
-  const ART_SLOTS = { primary: 'Primary', secondary: 'Secondary' };
-
-  function findArt(name) {
-    return MARTIAL_ARTS.find((a) => a.name === name) || null;
-  }
-
-  // Stat rules per gear slot.
-  // generic: stats allowed on rows 2-5.
-  // initial: stats allowed on row 1 (the initial stat).
-  const WEAPON_GENERIC = [
-    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
-    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
-    'Weapon Damage Boost', 'Physical Defense', 'Body', 'Max HP', 'Defense',
-  ];
-  const WEAPON_INITIAL = [
-    'Max Physical Attack', 'Min Physical Attack', 'Max Attribute Attack', 'Agility', 'Momentum',
-  ];
-
-  const ACCESSORY_GENERIC = [
-    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
-    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
-    'All Martial Arts Boost', 'Physical Defense', 'Body', 'Max HP', 'Defense',
-  ];
-  const ACCESSORY_INITIAL = ['Max Physical Attack', 'Min Physical Attack'];
-
-  const DEFENSE_GENERIC = [
-    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
-    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
-    'Physical Defense', 'Body', 'Max HP', 'Defense',
-  ];
-  const DEFENSE_INITIAL = [
-    'Precision Rate', 'Critical Rate', 'Affinity Rate', 'Max HP', 'Physical Defense',
-  ];
-  const LEG_ARMOR_INITIAL = [...DEFENSE_INITIAL, 'Power'];
-
-  const SLOT_RULES = {
-    Primary: { generic: WEAPON_GENERIC, initial: WEAPON_INITIAL },
-    Secondary: { generic: WEAPON_GENERIC, initial: WEAPON_INITIAL },
-    Pendant: { generic: ACCESSORY_GENERIC, initial: ACCESSORY_INITIAL },
-    Disc: { generic: ACCESSORY_GENERIC, initial: ACCESSORY_INITIAL },
-    Helm: {
-      generic: [...DEFENSE_GENERIC, 'All Mystic Skill Damage Boost'],
-      initial: DEFENSE_INITIAL,
-    },
-    Chestpiece: {
-      generic: [...DEFENSE_GENERIC, 'All Mystic Skill Damage Boost'],
-      initial: DEFENSE_INITIAL,
-    },
-    Greaves: {
-      generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
-      initial: LEG_ARMOR_INITIAL,
-      exclusive: [['Boss Damage Boost', 'Boost vs Player Units']],
-    },
-    Bracer: {
-      generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
-      initial: LEG_ARMOR_INITIAL,
-      exclusive: [['Boss Damage Boost', 'Boost vs Player Units']],
-    },
-  };
-
-  // Every stat any gear can use (drives the stat pool).
-  const STATS = [
-    ...new Set(Object.values(SLOT_RULES).flatMap((r) => [...r.initial, ...r.generic])),
-  ];
+  const { data, rules, profiles, ui } = window.WWM;
+  const { rows: gearRows } = data.gears;
+  const { martialArts, artSlots } = data;
+  const { STATS } = rules;
+  const { GEAR_SLOTS, findArt } = profiles;
 
   const els = {
     select: document.getElementById('profile-select'),
@@ -128,81 +33,18 @@
     toast: document.getElementById('toast'),
   };
 
-  // ---------- state ----------
+  let state = profiles.loadState();
 
-  function newId() {
-    return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  }
-
-  function emptyGears() {
-    const gears = {};
-    for (const slot of GEAR_SLOTS) {
-      gears[slot] = Array.from({ length: ROWS_PER_GEAR }, () => ({ stat: '', value: '' }));
-    }
-    return gears;
-  }
-
-  // Rebuilds a stored profile into a known-good shape, dropping anything unexpected.
-  function normalizeProfile(raw) {
-    const gears = emptyGears();
-    const src = (raw && raw.gears) || {};
-
-    for (const slot of GEAR_SLOTS) {
-      const rows = Array.isArray(src[slot]) ? src[slot] : [];
-      for (let i = 0; i < ROWS_PER_GEAR; i++) {
-        const row = rows[i] || {};
-        gears[slot][i] = {
-          stat: STATS.includes(row.stat) ? row.stat : '',
-          value: typeof row.value === 'string' || typeof row.value === 'number' ? String(row.value) : '',
-        };
-      }
-    }
-
-    const arts = (raw && raw.martialArts) || {};
-    const martialArts = {};
-    for (const key of Object.keys(ART_SLOTS)) {
-      martialArts[key] = findArt(arts[key]) ? arts[key] : '';
-    }
-
-    return {
-      id: raw && typeof raw.id === 'string' ? raw.id : newId(),
-      name: raw && typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled',
-      gears,
-      martialArts,
-    };
-  }
-
-  function createProfile(name) {
-    return { id: newId(), name, gears: emptyGears(), martialArts: { primary: '', secondary: '' } };
-  }
-
-  function loadState() {
+  function save() {
     try {
-      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (data && Array.isArray(data.profiles) && data.profiles.length) {
-        const profiles = data.profiles.map(normalizeProfile);
-        const activeId = profiles.some((p) => p.id === data.activeId) ? data.activeId : profiles[0].id;
-        return { activeId, profiles };
-      }
-    } catch {
-      // fall through to a fresh state
-    }
-    const first = createProfile('Main');
-    return { activeId: first.id, profiles: [first] };
-  }
-
-  let state = loadState();
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      profiles.saveState(state);
     } catch (err) {
       showToast('Could not save: ' + err.message);
     }
   }
 
   function activeProfile() {
-    return state.profiles.find((p) => p.id === state.activeId) || state.profiles[0];
+    return profiles.activeProfile(state);
   }
 
   // ---------- rendering ----------
@@ -225,52 +67,6 @@
     els.btnDelete.disabled = state.profiles.length <= 1;
   }
 
-  // A stat may appear at most once per gear, except the initial stat (row 1),
-  // which may appear once more: 2 times in total.
-  function limitFor(stat, rows) {
-    return stat && stat === rows[0].stat ? 2 : 1;
-  }
-
-  function countStat(rows, stat, excludeIndex) {
-    return rows.reduce((n, r, idx) => n + (idx !== excludeIndex && r.stat === stat ? 1 : 0), 0);
-  }
-
-  // True if a stat that cannot be paired with this one is already used on another row
-  // of the same gear (e.g. Boss Damage Boost and Boost vs Player Units on Greaves/Bracer).
-  function conflicts(slot, stat, rows, index) {
-    const pairs = SLOT_RULES[slot].exclusive || [];
-    return pairs.some(([a, b]) => {
-      const partner = stat === a ? b : stat === b ? a : null;
-      return partner !== null && countStat(rows, partner, index) > 0;
-    });
-  }
-
-  // Stats the dropdown for this row offers. Always includes the row's current stat
-  // so an existing value is never hidden (it is flagged as invalid instead).
-  function optionsFor(slot, index, rows) {
-    const rule = SLOT_RULES[slot];
-    const base = index === 0 ? rule.initial : rule.generic;
-    const current = rows[index].stat;
-    const allowed = base.filter((stat) => {
-      if (conflicts(slot, stat, rows, index)) return false;
-      if (index === 0) return true;
-      return countStat(rows, stat, index) < limitFor(stat, rows);
-    });
-    if (current && !allowed.includes(current)) allowed.push(current);
-    return allowed;
-  }
-
-  function isRowValid(slot, index, rows) {
-    const stat = rows[index].stat;
-    if (!stat) return true;
-    const rule = SLOT_RULES[slot];
-    const base = index === 0 ? rule.initial : rule.generic;
-    if (!base.includes(stat)) return false;
-    if (conflicts(slot, stat, rows, index)) return false;
-    if (index === 0) return true;
-    return countStat(rows, stat, -1) <= limitFor(stat, rows);
-  }
-
   function renderMartialSelects() {
     const profile = activeProfile();
     const selects = { primary: els.primaryArt, secondary: els.secondaryArt };
@@ -280,9 +76,9 @@
       select.innerHTML = '';
       select.appendChild(new Option('—', ''));
 
-      // One optgroup per family, in the order they appear in MARTIAL_ARTS.
+      // One optgroup per family, in the order they appear in martialArts.
       const groups = new Map();
-      for (const art of MARTIAL_ARTS) {
+      for (const art of martialArts) {
         if (!groups.has(art.family)) {
           const group = document.createElement('optgroup');
           group.label = art.family;
@@ -297,7 +93,7 @@
   }
 
   function gearTitle(slot, profile) {
-    const key = Object.keys(ART_SLOTS).find((k) => ART_SLOTS[k] === slot);
+    const key = Object.keys(artSlots).find((k) => artSlots[k] === slot);
     const art = key ? findArt(profile.martialArts[key]) : null;
     return art ? slot + ' (' + art.weapon + ')' : slot;
   }
@@ -306,29 +102,29 @@
     const profile = activeProfile();
     els.grid.innerHTML = '';
 
-    for (const row of GEAR_ROWS) {
+    for (const row of gearRows) {
       for (const slot of row) {
         const card = el('section', 'gear-card');
         card.dataset.slot = slot;
         card.appendChild(el('h2', 'gear-title', gearTitle(slot, profile)));
 
-        profile.gears[slot].forEach((data, i) => {
+        profile.gears[slot].forEach((cell, i) => {
           const rowEl = el('div', 'gear-row');
 
           const select = el('select', 'stat-select');
           select.setAttribute('aria-label', slot + ' stat ' + (i + 1));
           select.appendChild(new Option('—', ''));
-          for (const stat of optionsFor(slot, i, profile.gears[slot])) {
+          for (const stat of rules.optionsFor(slot, i, profile.gears[slot])) {
             select.appendChild(new Option(stat, stat));
           }
-          select.value = data.stat;
-          if (!isRowValid(slot, i, profile.gears[slot])) {
+          select.value = cell.stat;
+          if (!rules.isRowValid(slot, i, profile.gears[slot])) {
             select.classList.add('invalid');
             select.title = 'Not allowed for this gear slot or repeated too often';
           }
           select.addEventListener('change', () => {
-            data.stat = select.value;
-            saveState();
+            cell.stat = select.value;
+            save();
             // Rebuild the grid: the other rows' dropdown options depend on this choice.
             buildGears();
             renderPool();
@@ -340,10 +136,10 @@
           input.inputMode = 'decimal';
           input.placeholder = 'Value';
           input.setAttribute('aria-label', slot + ' value ' + (i + 1));
-          input.value = data.value;
+          input.value = cell.value;
           input.addEventListener('input', () => {
-            data.value = input.value;
-            saveState();
+            cell.value = input.value;
+            save();
             renderPool();
           });
 
@@ -407,7 +203,7 @@
   function bindMartialSelect(key, select) {
     select.addEventListener('change', () => {
       activeProfile().martialArts[key] = select.value;
-      saveState();
+      save();
       buildGears();
     });
   }
@@ -438,65 +234,18 @@
     return base + ' ' + n;
   }
 
+  function dialog(opts) {
+    return ui.openDialog(els.modal, opts);
+  }
+
   els.select.addEventListener('change', () => {
     state.activeId = els.select.value;
-    saveState();
+    save();
     renderAll();
   });
 
-  // In-page dialog replacing window.prompt / window.confirm.
-  // Resolves with the trimmed text (input mode), true (confirm mode), or null if cancelled.
-  function openDialog(opts) {
-    return new Promise((resolve) => {
-      const isInput = opts.label !== undefined;
-      els.modal.title.textContent = opts.title;
-      els.modal.message.textContent = opts.message || '';
-      els.modal.message.hidden = !opts.message;
-      els.modal.fieldWrap.hidden = !isInput;
-      els.modal.label.textContent = isInput ? opts.label : '';
-      els.modal.input.value = opts.value || '';
-      els.modal.ok.textContent = opts.okText || 'OK';
-      els.modal.ok.classList.toggle('btn-danger', !!opts.danger);
-
-      let result = null;
-
-      const onSubmit = (event) => {
-        event.preventDefault();
-        if (isInput) {
-          const text = els.modal.input.value.trim();
-          if (!text) {
-            els.modal.input.focus();
-            return;
-          }
-          result = text;
-        } else {
-          result = true;
-        }
-        els.modal.dialog.close();
-      };
-
-      const onCancel = () => els.modal.dialog.close();
-
-      const onClose = () => {
-        els.modal.form.removeEventListener('submit', onSubmit);
-        els.modal.cancel.removeEventListener('click', onCancel);
-        els.modal.dialog.removeEventListener('close', onClose);
-        resolve(result);
-      };
-
-      els.modal.form.addEventListener('submit', onSubmit);
-      els.modal.cancel.addEventListener('click', onCancel);
-      els.modal.dialog.addEventListener('close', onClose);
-      els.modal.dialog.showModal();
-      if (isInput) {
-        els.modal.input.focus();
-        els.modal.input.select();
-      }
-    });
-  }
-
   els.btnNew.addEventListener('click', async () => {
-    const name = await openDialog({
+    const name = await dialog({
       title: 'New profile',
       label: 'Profile name',
       value: uniqueName('Profile'),
@@ -504,17 +253,17 @@
     });
     if (!name) return;
 
-    const profile = createProfile(name);
+    const profile = profiles.createProfile(name);
     state.profiles.push(profile);
     state.activeId = profile.id;
-    saveState();
+    save();
     renderAll();
     showToast('Created "' + name + '"');
   });
 
   els.btnClone.addEventListener('click', async () => {
     const source = activeProfile();
-    const name = await openDialog({
+    const name = await dialog({
       title: 'Clone profile',
       label: 'Name for the cloned profile',
       value: uniqueName(source.name + ' copy'),
@@ -523,21 +272,21 @@
     if (!name) return;
 
     // Deep copy so later edits to one profile don't touch the other.
-    const copy = normalizeProfile({
+    const copy = profiles.normalizeProfile({
       name,
       gears: JSON.parse(JSON.stringify(source.gears)),
       martialArts: { ...source.martialArts },
     });
     state.profiles.push(copy);
     state.activeId = copy.id;
-    saveState();
+    save();
     renderAll();
     showToast('Cloned to "' + name + '"');
   });
 
   els.btnRename.addEventListener('click', async () => {
     const profile = activeProfile();
-    const name = await openDialog({
+    const name = await dialog({
       title: 'Rename profile',
       label: 'Profile name',
       value: profile.name,
@@ -546,7 +295,7 @@
     if (!name) return;
 
     profile.name = name;
-    saveState();
+    save();
     renderProfileSelect();
     showToast('Renamed');
   });
@@ -554,7 +303,7 @@
   els.btnDelete.addEventListener('click', async () => {
     if (state.profiles.length <= 1) return;
     const profile = activeProfile();
-    const confirmed = await openDialog({
+    const confirmed = await dialog({
       title: 'Delete profile',
       message: 'Delete "' + profile.name + '"? This cannot be undone.',
       okText: 'Delete',
@@ -564,7 +313,7 @@
 
     state.profiles = state.profiles.filter((p) => p.id !== profile.id);
     state.activeId = state.profiles[0].id;
-    saveState();
+    save();
     renderAll();
     showToast('Deleted "' + profile.name + '"');
   });

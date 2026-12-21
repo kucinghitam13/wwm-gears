@@ -18,14 +18,17 @@ Live site: https://kucinghitam13.github.io/wwm-gears/
 - A stat can appear at most once per gear, except the initial stat, which can appear twice.
 - A choice that breaks a rule is shown with a red border. The value is kept so you can fix it.
 
-The rules are defined in `js/app.js` (`SLOT_RULES`).
+The rules are defined in `js/data/stat-rules.js` (`slotRules`).
 
 ## Project layout
 
 ```
-index.html        page structure
-css/styles.css    layout and theme (follows light/dark mode)
-js/app.js         profiles, stat rules, storage, and rendering
+index.html              page structure
+css/styles.css          layout and theme (follows light/dark mode)
+js/data/                game data: gear layout, martial arts, stat rules
+js/core/                stat rule logic and profile storage (no DOM)
+js/ui/dialog.js         in-page dialog
+js/app.js               rendering and page wiring
 ```
 
 No build step or dependencies are needed. Open `index.html` in a browser, or serve the folder with any static file server.
