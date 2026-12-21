@@ -6,6 +6,7 @@ Static web app for planning Where Winds Meet gear stats, with saved profiles. Ho
 
 - `index.html`: page structure, profile bar, martial art bar, gear grid, stat pool, and the dialog. Loads the scripts below in order.
 - `css/styles.css`: layout and theme (light/dark via `prefers-color-scheme`).
+- `icons/`: favicon files (`favicon.ico`, 16/32px PNG, `apple-touch-icon.png`), linked from `index.html`. Same set as wwm-redeem-codes.
 - `js/data/`: static game data, one file per topic (`gear-layout.js`, `martial-arts.js`, `stat-rules.js`).
 - `js/core/`: logic without DOM access. `rules.js` (stat rules, dropdown options, validation), `profiles.js` (profile shape, normalizing, localStorage).
 - `js/ui/`: reusable UI pieces. `dialog.js` (the in-page dialog), `art-picker.js` (the martial art dropdown with icons).
