@@ -11,6 +11,40 @@
   ];
   const GEAR_SLOTS = GEAR_ROWS.flat();
 
+  // Martial arts and the weapon each one uses.
+  const MARTIAL_ARTS = [
+    { family: 'Bamboocut Draught', name: 'Skystrike Gauntlets', weapon: 'Gauntlets' },
+    { family: 'Bamboocut Draught', name: 'Riven Twinblades', weapon: 'Dual Blades' },
+    { family: 'Bamboocut Wind', name: 'Infrenal Twinblades', weapon: 'Dual Blades' },
+    { family: 'Bamboocut Wind', name: 'Mortal Rope Dart', weapon: 'Rope Dart' },
+    { family: 'Bamboocut Kite', name: 'Heavenwill Gauntlets', weapon: 'Gauntlets' },
+    { family: 'Bamboocut Kite', name: 'Skygrasp Rope Dart', weapon: 'Rope Dart' },
+    { family: 'Bamboocut Dust', name: 'Everspring Umbrella', weapon: 'Umbrella' },
+    { family: 'Bamboocut Dust', name: 'Unfettered Rope Dart', weapon: 'Rope Dart' },
+    { family: 'Bellstrike Splendor', name: 'Nameless Sword', weapon: 'Sword' },
+    { family: 'Bellstrike Splendor', name: 'Nameless Spear', weapon: 'Spear' },
+    { family: 'Bellstrike Umbra', name: 'Strategic Sword', weapon: 'Sword' },
+    { family: 'Bellstrike Umbra', name: 'Heavenquaker Spear', weapon: 'Spear' },
+    { family: 'Bellstrike Bolt', name: 'Trialedge Spear', weapon: 'Spear' },
+    { family: 'Bellstrike Bolt', name: 'Peakwane Spear', weapon: 'Spear' },
+    { family: 'Silkbind Deluge', name: 'Panacea Fan', weapon: 'Fan' },
+    { family: 'Silkbind Deluge', name: 'Soulshade Umbrella', weapon: 'Umbrella' },
+    { family: 'Silkbind Jade', name: 'Vernal Umbrella', weapon: 'Umbrella' },
+    { family: 'Silkbind Jade', name: 'Inkwell Fan', weapon: 'Fan' },
+    { family: 'Silkbind Wings', name: 'Museflow Waist Drum', weapon: 'Waist Drum' },
+    { family: 'Silkbind Wings', name: 'Willowbend Fan', weapon: 'Fan' },
+    { family: 'Stonesplit Might', name: 'Thundercry Blade', weapon: 'Mo Blade' },
+    { family: 'Stonesplit Might', name: 'Stormbreaker Spear', weapon: 'Spear' },
+    { family: 'Stonesplit Might', name: 'Snowparting Blade', weapon: 'Heng Blade' },
+    { family: 'Stonesplit Might', name: 'Phalanxbane Blade', weapon: 'Mo Blade' },
+  ];
+
+  const ART_SLOTS = { primary: 'Primary', secondary: 'Secondary' };
+
+  function findArt(name) {
+    return MARTIAL_ARTS.find((a) => a.name === name) || null;
+  }
+
   // Stat rules per gear slot.
   // generic: stats allowed on rows 2-5.
   // initial: stats allowed on row 1 (the initial stat).
@@ -70,6 +104,8 @@
 
   const els = {
     select: document.getElementById('profile-select'),
+    primaryArt: document.getElementById('primary-art'),
+    secondaryArt: document.getElementById('secondary-art'),
     btnNew: document.getElementById('btn-new'),
     btnRename: document.getElementById('btn-rename'),
     btnDelete: document.getElementById('btn-delete'),
@@ -108,15 +144,22 @@
       }
     }
 
+    const arts = (raw && raw.martialArts) || {};
+    const martialArts = {};
+    for (const key of Object.keys(ART_SLOTS)) {
+      martialArts[key] = findArt(arts[key]) ? arts[key] : '';
+    }
+
     return {
       id: raw && typeof raw.id === 'string' ? raw.id : newId(),
       name: raw && typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled',
       gears,
+      martialArts,
     };
   }
 
   function createProfile(name) {
-    return { id: newId(), name, gears: emptyGears() };
+    return { id: newId(), name, gears: emptyGears(), martialArts: { primary: '', secondary: '' } };
   }
 
   function loadState() {
@@ -202,6 +245,37 @@
     return countStat(rows, stat, -1) <= limitFor(stat, rows);
   }
 
+  function renderMartialSelects() {
+    const profile = activeProfile();
+    const selects = { primary: els.primaryArt, secondary: els.secondaryArt };
+
+    for (const key of Object.keys(selects)) {
+      const select = selects[key];
+      select.innerHTML = '';
+      select.appendChild(new Option('—', ''));
+
+      // One optgroup per family, in the order they appear in MARTIAL_ARTS.
+      const groups = new Map();
+      for (const art of MARTIAL_ARTS) {
+        if (!groups.has(art.family)) {
+          const group = document.createElement('optgroup');
+          group.label = art.family;
+          groups.set(art.family, group);
+          select.appendChild(group);
+        }
+        groups.get(art.family).appendChild(new Option(art.name, art.name));
+      }
+
+      select.value = profile.martialArts[key];
+    }
+  }
+
+  function gearTitle(slot, profile) {
+    const key = Object.keys(ART_SLOTS).find((k) => ART_SLOTS[k] === slot);
+    const art = key ? findArt(profile.martialArts[key]) : null;
+    return art ? slot + ' (' + art.weapon + ')' : slot;
+  }
+
   function buildGears() {
     const profile = activeProfile();
     els.grid.innerHTML = '';
@@ -210,7 +284,7 @@
       for (const slot of row) {
         const card = el('section', 'gear-card');
         card.dataset.slot = slot;
-        card.appendChild(el('h2', 'gear-title', slot));
+        card.appendChild(el('h2', 'gear-title', gearTitle(slot, profile)));
 
         profile.gears[slot].forEach((data, i) => {
           const rowEl = el('div', 'gear-row');
@@ -299,9 +373,21 @@
 
   function renderAll() {
     renderProfileSelect();
+    renderMartialSelects();
     buildGears();
     renderPool();
   }
+
+  function bindMartialSelect(key, select) {
+    select.addEventListener('change', () => {
+      activeProfile().martialArts[key] = select.value;
+      saveState();
+      buildGears();
+    });
+  }
+
+  bindMartialSelect('primary', els.primaryArt);
+  bindMartialSelect('secondary', els.secondaryArt);
 
   // ---------- toast ----------
 
