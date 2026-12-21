@@ -107,6 +107,7 @@
     primaryArt: document.getElementById('primary-art'),
     secondaryArt: document.getElementById('secondary-art'),
     btnNew: document.getElementById('btn-new'),
+    btnClone: document.getElementById('btn-clone'),
     btnRename: document.getElementById('btn-rename'),
     btnDelete: document.getElementById('btn-delete'),
     grid: document.getElementById('gear-grid'),
@@ -430,6 +431,26 @@
     saveState();
     renderAll();
     showToast('Created "' + trimmed + '"');
+  });
+
+  els.btnClone.addEventListener('click', () => {
+    const source = activeProfile();
+    const name = window.prompt('Name for the cloned profile:', uniqueName(source.name + ' copy'));
+    if (name === null) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    // Deep copy so later edits to one profile don't touch the other.
+    const copy = normalizeProfile({
+      name: trimmed,
+      gears: JSON.parse(JSON.stringify(source.gears)),
+      martialArts: { ...source.martialArts },
+    });
+    state.profiles.push(copy);
+    state.activeId = copy.id;
+    saveState();
+    renderAll();
+    showToast('Cloned to "' + trimmed + '"');
   });
 
   els.btnRename.addEventListener('click', () => {
