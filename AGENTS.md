@@ -8,8 +8,9 @@ Static web app for planning Where Winds Meet gear stats, with saved profiles. Ho
 - `css/styles.css`: layout and theme (light/dark via `prefers-color-scheme`).
 - `js/data/`: static game data, one file per topic (`gear-layout.js`, `martial-arts.js`, `stat-rules.js`).
 - `js/core/`: logic without DOM access. `rules.js` (stat rules, dropdown options, validation), `profiles.js` (profile shape, normalizing, localStorage).
-- `js/ui/`: reusable UI pieces. `dialog.js` (the in-page dialog).
+- `js/ui/`: reusable UI pieces. `dialog.js` (the in-page dialog), `art-picker.js` (the martial art dropdown with icons).
 - `js/app.js`: wiring and rendering (grid, stat pool, profile bar, martial arts, toast).
+- `assets/martial-arts/`: one icon per martial art, referenced from `js/data/martial-arts.js`. Files are PNG, except two WebP ones (`trialedge-spear.webp`, `peakwane-spear.webp`).
 - `README.md`: user-facing description. Keep it in sync with features.
 
 Everything shares one global, `window.WWM`. Each file adds its part (`WWM.data`, `WWM.rules`, `WWM.profiles`, `WWM.ui`). A file can only use what a file loaded before it defines, so keep the order in `index.html`.
@@ -28,7 +29,8 @@ Everything shares one global, `window.WWM`. Each file adds its part (`WWM.data`,
 - **Gear slots:** `js/data/gear-layout.js` (`rows`, `rowsPerGear`). Two rows of four: Primary, Secondary, Helm, Chestpiece / Disc, Pendant, Greaves, Bracer. `GEAR_SLOTS` is derived in `js/core/profiles.js`.
 - **Stat rules:** `js/data/stat-rules.js` (`slotRules`). Each slot has `generic` (rows 2-5), `initial` (row 1), and optional `exclusive` pairs. The shared stat lists (`WEAPON_*`, `ACCESSORY_*`, `DEFENSE_*`, `LEG_ARMOR_INITIAL`) sit at the top of that file. Logic is in `js/core/rules.js`: repeat limits in `limitFor` and `countStat`, validation in `isRowValid`, dropdown filtering in `optionsFor`.
 - **Stat pool:** `STATS` in `js/core/rules.js` is derived from `slotRules`. It lists every stat any gear can use.
-- **Martial arts:** `js/data/martial-arts.js` (name, family, weapon). To add one, add a line there and nothing else. `artSlots` there maps the primary/secondary keys to gear slots. Primary and Secondary gear titles show the weapon, e.g. `Primary (Dual Blades)`.
+- **Martial arts:** `js/data/martial-arts.js` (name, family, weapon, icon). To add one, add a line there and put its icon in `assets/martial-arts/`. `artSlots` there maps the primary/secondary keys to gear slots. Primary and Secondary gear titles show the weapon, e.g. `Primary (Dual Blades)`.
+- **Martial art dropdown:** `js/ui/art-picker.js`. It is a custom combobox, not a native `<select>`, because native selects cannot show icons. Keep it keyboard-accessible (ARIA select-only combobox pattern).
 - **Profiles:** `js/core/profiles.js`. Each profile has `id`, `name`, `gears`, and `martialArts`. `normalizeProfile` is the only place stored data gets cleaned up. Run new fields through it. `STORAGE_KEY` is the storage format; changing it orphans saved profiles.
 - **Dialog:** `js/ui/dialog.js` (`openDialog`).
 
@@ -38,7 +40,7 @@ There is no test suite in the repo. Before committing:
 
 - Run `node --check` on each changed file in `js/`.
 - Check any rule change in Node. `js/data/*.js` and `js/core/rules.js` do not touch the DOM, so load them into a `vm` context with `window` set to the context, in the order in `index.html`, then call `window.WWM.rules`.
-- UI changes are not verified by tests. Say so if you could not open the page in a browser.
+- UI changes are not verified by tests. Say so if you could not open the page in a browser. The martial art dropdown has not been checked in a browser yet.
 
 ## Git and deployment
 
