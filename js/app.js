@@ -1,0 +1,293 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'wwm-gears-profiles';
+  const ROWS_PER_GEAR = 5;
+
+  // Same gear layout as the "Gears" tab of the Where Winds Meet sheet.
+  const GEAR_ROWS = [
+    ['Primary', 'Secondary', 'Helm', 'Chestpiece'],
+    ['Disc', 'Pendant', 'Greaves', 'Bracer'],
+  ];
+  const GEAR_SLOTS = GEAR_ROWS.flat();
+
+  // Same stat list as the sheet's dropdown (Gears!O2:O13).
+  const STATS = [
+    'Min Physical Attack',
+    'Max Physical Attack',
+    'Critical Rate',
+    'Precision Rate',
+    'Power',
+    'Agility',
+    'Min Attribute Attack',
+    'Max Attribute Attack',
+    'All Mystic Skill Damage Boost',
+    'Boss Damage Boost',
+    'All Martial Arts Boost',
+    'Weapon Damage Boost',
+  ];
+
+  const els = {
+    select: document.getElementById('profile-select'),
+    btnNew: document.getElementById('btn-new'),
+    btnRename: document.getElementById('btn-rename'),
+    btnDelete: document.getElementById('btn-delete'),
+    grid: document.getElementById('gear-grid'),
+    poolBody: document.getElementById('pool-body'),
+    toast: document.getElementById('toast'),
+  };
+
+  // ---------- state ----------
+
+  function newId() {
+    return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function emptyGears() {
+    const gears = {};
+    for (const slot of GEAR_SLOTS) {
+      gears[slot] = Array.from({ length: ROWS_PER_GEAR }, () => ({ stat: '', value: '' }));
+    }
+    return gears;
+  }
+
+  // Rebuilds a stored profile into a known-good shape, dropping anything unexpected.
+  function normalizeProfile(raw) {
+    const gears = emptyGears();
+    const src = (raw && raw.gears) || {};
+
+    for (const slot of GEAR_SLOTS) {
+      const rows = Array.isArray(src[slot]) ? src[slot] : [];
+      for (let i = 0; i < ROWS_PER_GEAR; i++) {
+        const row = rows[i] || {};
+        gears[slot][i] = {
+          stat: STATS.includes(row.stat) ? row.stat : '',
+          value: typeof row.value === 'string' || typeof row.value === 'number' ? String(row.value) : '',
+        };
+      }
+    }
+
+    return {
+      id: raw && typeof raw.id === 'string' ? raw.id : newId(),
+      name: raw && typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled',
+      gears,
+    };
+  }
+
+  function createProfile(name) {
+    return { id: newId(), name, gears: emptyGears() };
+  }
+
+  function loadState() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (data && Array.isArray(data.profiles) && data.profiles.length) {
+        const profiles = data.profiles.map(normalizeProfile);
+        const activeId = profiles.some((p) => p.id === data.activeId) ? data.activeId : profiles[0].id;
+        return { activeId, profiles };
+      }
+    } catch {
+      // fall through to a fresh state
+    }
+    const first = createProfile('Main');
+    return { activeId: first.id, profiles: [first] };
+  }
+
+  let state = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      showToast('Could not save: ' + err.message);
+    }
+  }
+
+  function activeProfile() {
+    return state.profiles.find((p) => p.id === state.activeId) || state.profiles[0];
+  }
+
+  // ---------- rendering ----------
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderProfileSelect() {
+    els.select.innerHTML = '';
+    for (const p of state.profiles) {
+      const opt = el('option', '', p.name);
+      opt.value = p.id;
+      opt.selected = p.id === state.activeId;
+      els.select.appendChild(opt);
+    }
+    els.btnDelete.disabled = state.profiles.length <= 1;
+  }
+
+  function buildGears() {
+    const profile = activeProfile();
+    els.grid.innerHTML = '';
+
+    for (const row of GEAR_ROWS) {
+      for (const slot of row) {
+        const card = el('section', 'gear-card');
+        card.dataset.slot = slot;
+        card.appendChild(el('h2', 'gear-title', slot));
+
+        profile.gears[slot].forEach((data, i) => {
+          const rowEl = el('div', 'gear-row');
+
+          const select = el('select', 'stat-select');
+          select.setAttribute('aria-label', slot + ' stat ' + (i + 1));
+          select.appendChild(new Option('—', ''));
+          for (const stat of STATS) {
+            select.appendChild(new Option(stat, stat));
+          }
+          select.value = data.stat;
+          select.addEventListener('change', () => {
+            data.stat = select.value;
+            saveState();
+            renderPool();
+          });
+
+          const input = el('input', 'value-input');
+          input.type = 'number';
+          input.step = 'any';
+          input.placeholder = 'Value';
+          input.setAttribute('aria-label', slot + ' value ' + (i + 1));
+          input.value = data.value;
+          input.addEventListener('input', () => {
+            data.value = input.value;
+            saveState();
+            renderPool();
+          });
+
+          rowEl.append(select, input);
+          card.appendChild(rowEl);
+        });
+
+        els.grid.appendChild(card);
+      }
+    }
+  }
+
+  function formatNumber(n) {
+    return String(Number(n.toFixed(4)));
+  }
+
+  // Count = how many gear stat rows use the stat (same as the sheet's COUNTIF).
+  // Total = sum of the values entered for that stat.
+  function renderPool() {
+    const profile = activeProfile();
+    const totals = new Map(STATS.map((s) => [s, { count: 0, total: 0 }]));
+
+    for (const slot of GEAR_SLOTS) {
+      for (const row of profile.gears[slot]) {
+        if (!row.stat) continue;
+        const entry = totals.get(row.stat);
+        entry.count++;
+        const value = parseFloat(row.value);
+        if (!Number.isNaN(value)) entry.total += value;
+      }
+    }
+
+    els.poolBody.innerHTML = '';
+    let grandCount = 0;
+
+    for (const stat of STATS) {
+      const { count, total } = totals.get(stat);
+      grandCount += count;
+
+      const tr = el('tr', count === 0 ? 'zero' : '');
+      tr.appendChild(el('td', '', stat));
+      tr.appendChild(el('td', 'num', String(count)));
+      tr.appendChild(el('td', 'num', formatNumber(total)));
+      els.poolBody.appendChild(tr);
+    }
+
+    const sumRow = el('tr', 'total-row');
+    sumRow.appendChild(el('td', '', 'All stats'));
+    sumRow.appendChild(el('td', 'num', String(grandCount)));
+    sumRow.appendChild(el('td', 'num', ''));
+    els.poolBody.appendChild(sumRow);
+  }
+
+  function renderAll() {
+    renderProfileSelect();
+    buildGears();
+    renderPool();
+  }
+
+  // ---------- toast ----------
+
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.hidden = false;
+    els.toast.style.opacity = '1';
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      els.toast.style.opacity = '0';
+      setTimeout(() => { els.toast.hidden = true; }, 200);
+    }, 1500);
+  }
+
+  // ---------- profile actions ----------
+
+  function uniqueName(base) {
+    const names = new Set(state.profiles.map((p) => p.name));
+    if (!names.has(base)) return base;
+    let n = 2;
+    while (names.has(base + ' ' + n)) n++;
+    return base + ' ' + n;
+  }
+
+  els.select.addEventListener('change', () => {
+    state.activeId = els.select.value;
+    saveState();
+    renderAll();
+  });
+
+  els.btnNew.addEventListener('click', () => {
+    const name = window.prompt('Name for the new profile:', uniqueName('Profile'));
+    if (name === null) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const profile = createProfile(trimmed);
+    state.profiles.push(profile);
+    state.activeId = profile.id;
+    saveState();
+    renderAll();
+    showToast('Created "' + trimmed + '"');
+  });
+
+  els.btnRename.addEventListener('click', () => {
+    const profile = activeProfile();
+    const name = window.prompt('Rename profile:', profile.name);
+    if (name === null) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    profile.name = trimmed;
+    saveState();
+    renderProfileSelect();
+    showToast('Renamed');
+  });
+
+  els.btnDelete.addEventListener('click', () => {
+    if (state.profiles.length <= 1) return;
+    const profile = activeProfile();
+    if (!window.confirm('Delete profile "' + profile.name + '"? This cannot be undone.')) return;
+
+    state.profiles = state.profiles.filter((p) => p.id !== profile.id);
+    state.activeId = state.profiles[0].id;
+    saveState();
+    renderAll();
+    showToast('Deleted "' + profile.name + '"');
+  });
+
+  renderAll();
+})();
