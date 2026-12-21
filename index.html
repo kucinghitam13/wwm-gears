@@ -28,14 +28,14 @@
     </div>
 
     <div class="profile-bar martial-bar">
-      <label class="profile-select-wrap" for="primary-art">
-        <span class="label">Primary martial art</span>
-        <select id="primary-art" class="profile-select"></select>
-      </label>
-      <label class="profile-select-wrap" for="secondary-art">
-        <span class="label">Secondary martial art</span>
-        <select id="secondary-art" class="profile-select"></select>
-      </label>
+      <div class="profile-select-wrap">
+        <span class="label" id="primary-art-label">Primary martial art</span>
+        <div id="primary-art" class="art-picker"></div>
+      </div>
+      <div class="profile-select-wrap">
+        <span class="label" id="secondary-art-label">Secondary martial art</span>
+        <div id="secondary-art" class="art-picker"></div>
+      </div>
     </div>
 
     <div class="layout">
@@ -81,6 +81,7 @@
   <script src="js/core/rules.js"></script>
   <script src="js/core/profiles.js"></script>
   <script src="js/ui/dialog.js"></script>
+  <script src="js/ui/art-picker.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

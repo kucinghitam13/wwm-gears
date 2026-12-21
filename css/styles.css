@@ -112,6 +112,104 @@ body {
   outline-offset: 1px;
 }
 
+/* Martial art dropdown (custom, so it can show icons) */
+.art-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.art-picker-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.2em;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.art-picker-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.art-picker-button::after {
+  content: '';
+  margin-left: auto;
+  flex-shrink: 0;
+  border: 5px solid transparent;
+  border-top: 6px solid var(--text-muted);
+  border-bottom: 0;
+}
+
+.art-picker-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.art-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.art-picker-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.art-picker-list[hidden] {
+  display: none;
+}
+
+.art-group-label {
+  padding: 8px 10px 2px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.art-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.art-option.active {
+  background: var(--input-bg);
+}
+
+.art-option[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .profile-actions {
   display: flex;
   gap: 8px;

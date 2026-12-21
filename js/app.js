@@ -67,31 +67,6 @@
     els.btnDelete.disabled = state.profiles.length <= 1;
   }
 
-  function renderMartialSelects() {
-    const profile = activeProfile();
-    const selects = { primary: els.primaryArt, secondary: els.secondaryArt };
-
-    for (const key of Object.keys(selects)) {
-      const select = selects[key];
-      select.innerHTML = '';
-      select.appendChild(new Option('—', ''));
-
-      // One optgroup per family, in the order they appear in martialArts.
-      const groups = new Map();
-      for (const art of martialArts) {
-        if (!groups.has(art.family)) {
-          const group = document.createElement('optgroup');
-          group.label = art.family;
-          groups.set(art.family, group);
-          select.appendChild(group);
-        }
-        groups.get(art.family).appendChild(new Option(art.name, art.name));
-      }
-
-      select.value = profile.martialArts[key];
-    }
-  }
-
   function gearTitle(slot, profile) {
     const key = Object.keys(artSlots).find((k) => artSlots[k] === slot);
     const art = key ? findArt(profile.martialArts[key]) : null;
@@ -195,21 +170,31 @@
 
   function renderAll() {
     renderProfileSelect();
-    renderMartialSelects();
+    for (const key of Object.keys(artPickers)) {
+      artPickers[key].setValue(activeProfile().martialArts[key]);
+    }
     buildGears();
     renderPool();
   }
 
-  function bindMartialSelect(key, select) {
-    select.addEventListener('change', () => {
-      activeProfile().martialArts[key] = select.value;
-      save();
-      buildGears();
-    });
-  }
+  const artPickers = {
+    primary: ui.createArtPicker(els.primaryArt, {
+      arts: martialArts,
+      labelId: 'primary-art-label',
+      onChange: (value) => setMartialArt('primary', value),
+    }),
+    secondary: ui.createArtPicker(els.secondaryArt, {
+      arts: martialArts,
+      labelId: 'secondary-art-label',
+      onChange: (value) => setMartialArt('secondary', value),
+    }),
+  };
 
-  bindMartialSelect('primary', els.primaryArt);
-  bindMartialSelect('secondary', els.secondaryArt);
+  function setMartialArt(key, value) {
+    activeProfile().martialArts[key] = value;
+    save();
+    buildGears();
+  }
 
   // ---------- toast ----------
 
