@@ -236,7 +236,8 @@
 
           const input = el('input', 'value-input');
           input.type = 'number';
-          input.step = 'any';
+          input.step = '0.1';
+          input.inputMode = 'decimal';
           input.placeholder = 'Value';
           input.setAttribute('aria-label', slot + ' value ' + (i + 1));
           input.value = data.value;

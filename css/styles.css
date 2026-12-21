@@ -168,9 +168,9 @@ body {
 }
 
 .gear-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8ch;
+  gap: 6px;
   padding-bottom: 6px;
   border-bottom: 1px dashed var(--border);
 }
@@ -187,7 +187,18 @@ body {
 }
 
 .value-input {
-  text-align: left;
+  text-align: right;
+  padding-left: 6px;
+  padding-right: 6px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Hide the number spinners so the box only fits the value. */
+.value-input::-webkit-outer-spin-button,
+.value-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .stat-select.invalid {
