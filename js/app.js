@@ -90,10 +90,12 @@
     Greaves: {
       generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
       initial: LEG_ARMOR_INITIAL,
+      exclusive: [['Boss Damage Boost', 'Boost vs Player Units']],
     },
     Bracer: {
       generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
       initial: LEG_ARMOR_INITIAL,
+      exclusive: [['Boss Damage Boost', 'Boost vs Player Units']],
     },
   };
 
@@ -233,6 +235,16 @@
     return rows.reduce((n, r, idx) => n + (idx !== excludeIndex && r.stat === stat ? 1 : 0), 0);
   }
 
+  // True if a stat that cannot be paired with this one is already used on another row
+  // of the same gear (e.g. Boss Damage Boost and Boost vs Player Units on Greaves/Bracer).
+  function conflicts(slot, stat, rows, index) {
+    const pairs = SLOT_RULES[slot].exclusive || [];
+    return pairs.some(([a, b]) => {
+      const partner = stat === a ? b : stat === b ? a : null;
+      return partner !== null && countStat(rows, partner, index) > 0;
+    });
+  }
+
   // Stats the dropdown for this row offers. Always includes the row's current stat
   // so an existing value is never hidden (it is flagged as invalid instead).
   function optionsFor(slot, index, rows) {
@@ -240,6 +252,7 @@
     const base = index === 0 ? rule.initial : rule.generic;
     const current = rows[index].stat;
     const allowed = base.filter((stat) => {
+      if (conflicts(slot, stat, rows, index)) return false;
       if (index === 0) return true;
       return countStat(rows, stat, index) < limitFor(stat, rows);
     });
@@ -253,6 +266,7 @@
     const rule = SLOT_RULES[slot];
     const base = index === 0 ? rule.initial : rule.generic;
     if (!base.includes(stat)) return false;
+    if (conflicts(slot, stat, rows, index)) return false;
     if (index === 0) return true;
     return countStat(rows, stat, -1) <= limitFor(stat, rows);
   }
