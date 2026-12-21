@@ -11,20 +11,61 @@
   ];
   const GEAR_SLOTS = GEAR_ROWS.flat();
 
-  // Same stat list as the sheet's dropdown (Gears!O2:O13).
+  // Stat rules per gear slot.
+  // generic: stats allowed on rows 2-5.
+  // initial: stats allowed on row 1 (the initial stat).
+  const WEAPON_GENERIC = [
+    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
+    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
+    'Weapon Damage Boost', 'Physical Defense', 'Body', 'Max HP', 'Defense',
+  ];
+  const WEAPON_INITIAL = [
+    'Max Physical Attack', 'Min Physical Attack', 'Max Attribute Attack', 'Agility', 'Momentum',
+  ];
+
+  const ACCESSORY_GENERIC = [
+    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
+    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
+    'All Martial Arts Boost', 'Physical Defense', 'Body', 'Max HP', 'Defense',
+  ];
+  const ACCESSORY_INITIAL = ['Max Physical Attack', 'Min Physical Attack'];
+
+  const DEFENSE_GENERIC = [
+    'Max Physical Attack', 'Min Physical Attack', 'Min Attribute Attack', 'Max Attribute Attack',
+    'Agility', 'Power', 'Momentum', 'Critical Rate', 'Affinity Rate', 'Precision Rate',
+    'Physical Defense', 'Body', 'Max HP', 'Defense',
+  ];
+  const DEFENSE_INITIAL = [
+    'Precision Rate', 'Critical Rate', 'Affinity Rate', 'Max HP', 'Physical Defense',
+  ];
+  const LEG_ARMOR_INITIAL = [...DEFENSE_INITIAL, 'Power'];
+
+  const SLOT_RULES = {
+    Primary: { generic: WEAPON_GENERIC, initial: WEAPON_INITIAL },
+    Secondary: { generic: WEAPON_GENERIC, initial: WEAPON_INITIAL },
+    Pendant: { generic: ACCESSORY_GENERIC, initial: ACCESSORY_INITIAL },
+    Disc: { generic: ACCESSORY_GENERIC, initial: ACCESSORY_INITIAL },
+    Helm: {
+      generic: [...DEFENSE_GENERIC, 'All Mystic Skill Damage Boost'],
+      initial: DEFENSE_INITIAL,
+    },
+    Chestpiece: {
+      generic: [...DEFENSE_GENERIC, 'All Mystic Skill Damage Boost'],
+      initial: DEFENSE_INITIAL,
+    },
+    Greaves: {
+      generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
+      initial: LEG_ARMOR_INITIAL,
+    },
+    Bracer: {
+      generic: [...DEFENSE_GENERIC, 'Boss Damage Boost', 'Boost vs Player Units'],
+      initial: LEG_ARMOR_INITIAL,
+    },
+  };
+
+  // Every stat any gear can use (drives the stat pool).
   const STATS = [
-    'Min Physical Attack',
-    'Max Physical Attack',
-    'Critical Rate',
-    'Precision Rate',
-    'Power',
-    'Agility',
-    'Min Attribute Attack',
-    'Max Attribute Attack',
-    'All Mystic Skill Damage Boost',
-    'Boss Damage Boost',
-    'All Martial Arts Boost',
-    'Weapon Damage Boost',
+    ...new Set(Object.values(SLOT_RULES).flatMap((r) => [...r.initial, ...r.generic])),
   ];
 
   const els = {
@@ -127,6 +168,40 @@
     els.btnDelete.disabled = state.profiles.length <= 1;
   }
 
+  // A stat may appear at most once per gear, except the initial stat (row 1),
+  // which may appear once more: 2 times in total.
+  function limitFor(stat, rows) {
+    return stat && stat === rows[0].stat ? 2 : 1;
+  }
+
+  function countStat(rows, stat, excludeIndex) {
+    return rows.reduce((n, r, idx) => n + (idx !== excludeIndex && r.stat === stat ? 1 : 0), 0);
+  }
+
+  // Stats the dropdown for this row offers. Always includes the row's current stat
+  // so an existing value is never hidden (it is flagged as invalid instead).
+  function optionsFor(slot, index, rows) {
+    const rule = SLOT_RULES[slot];
+    const base = index === 0 ? rule.initial : rule.generic;
+    const current = rows[index].stat;
+    const allowed = base.filter((stat) => {
+      if (index === 0) return true;
+      return countStat(rows, stat, index) < limitFor(stat, rows);
+    });
+    if (current && !allowed.includes(current)) allowed.push(current);
+    return allowed;
+  }
+
+  function isRowValid(slot, index, rows) {
+    const stat = rows[index].stat;
+    if (!stat) return true;
+    const rule = SLOT_RULES[slot];
+    const base = index === 0 ? rule.initial : rule.generic;
+    if (!base.includes(stat)) return false;
+    if (index === 0) return true;
+    return countStat(rows, stat, -1) <= limitFor(stat, rows);
+  }
+
   function buildGears() {
     const profile = activeProfile();
     els.grid.innerHTML = '';
@@ -143,13 +218,19 @@
           const select = el('select', 'stat-select');
           select.setAttribute('aria-label', slot + ' stat ' + (i + 1));
           select.appendChild(new Option('—', ''));
-          for (const stat of STATS) {
+          for (const stat of optionsFor(slot, i, profile.gears[slot])) {
             select.appendChild(new Option(stat, stat));
           }
           select.value = data.stat;
+          if (!isRowValid(slot, i, profile.gears[slot])) {
+            select.classList.add('invalid');
+            select.title = 'Not allowed for this gear slot or repeated too often';
+          }
           select.addEventListener('change', () => {
             data.stat = select.value;
             saveState();
+            // Rebuild the grid: the other rows' dropdown options depend on this choice.
+            buildGears();
             renderPool();
           });
 

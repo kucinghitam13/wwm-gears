@@ -190,6 +190,11 @@ body {
   text-align: left;
 }
 
+.stat-select.invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
 /* Stat pool */
 .pool {
   background: var(--surface);
