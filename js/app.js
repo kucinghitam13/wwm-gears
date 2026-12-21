@@ -13,7 +13,6 @@
     profileList: document.getElementById('profile-list'),
     primaryArt: document.getElementById('primary-art'),
     secondaryArt: document.getElementById('secondary-art'),
-    btnNew: document.getElementById('btn-new'),
     btnClone: document.getElementById('btn-clone'),
     modal: {
       dialog: document.getElementById('modal'),
@@ -26,8 +25,6 @@
       ok: document.getElementById('modal-ok'),
       cancel: document.getElementById('modal-cancel'),
     },
-    btnRename: document.getElementById('btn-rename'),
-    btnDelete: document.getElementById('btn-delete'),
     grid: document.getElementById('gear-grid'),
     poolBody: document.getElementById('pool-body'),
     toast: document.getElementById('toast'),
@@ -56,50 +53,82 @@
     return node;
   }
 
-  // Profiles are shown as tabs in saved order. Click to switch, drag onto another tab to
-  // move it there, or select a tab and press Alt+Left/Right to move it one place.
+  // Profiles are shown as tabs in saved order. Click a tab to switch to it, double-click the
+  // selected tab to rename it, drag a tab onto another to move it, or select a tab and press
+  // Alt+Left/Right to move it. The selected tab has a × to delete it, and "+" adds a profile.
   let draggedId = null;
+  let editingId = null;
 
   function renderProfileList() {
     els.profileList.innerHTML = '';
     state.profiles.forEach((p) => {
       const active = p.id === state.activeId;
-      const tab = el('button', 'profile-tab' + (active ? ' active' : ''), p.name);
-      tab.type = 'button';
-      tab.dataset.id = p.id;
-      tab.draggable = true;
-      tab.setAttribute('aria-pressed', String(active));
-      tab.title = 'Drag to reorder. Alt+Left/Right also moves it.';
+      const editing = editingId === p.id;
+      const wrap = el('div', 'profile-tab-wrap' + (active ? ' active' : ''));
+      wrap.dataset.id = p.id;
+      wrap.draggable = !editing;
 
-      tab.addEventListener('click', () => {
-        if (p.id === state.activeId) return;
-        state.activeId = p.id;
-        save();
-        renderAll();
-      });
+      if (editing) {
+        wrap.appendChild(renameInput(p));
+      } else {
+        const tab = el('button', 'profile-tab', p.name);
+        tab.type = 'button';
+        tab.setAttribute('aria-pressed', String(active));
+        tab.title = 'Double-click to rename';
 
-      tab.addEventListener('dragstart', (event) => {
+        tab.addEventListener('click', () => {
+          if (p.id === state.activeId) return;
+          state.activeId = p.id;
+          save();
+          renderAll();
+        });
+        tab.addEventListener('dblclick', () => startRename(p));
+        tab.addEventListener('keydown', (event) => {
+          if (event.key === 'F2') {
+            event.preventDefault();
+            startRename(p);
+            return;
+          }
+          if (!event.altKey) return;
+          const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+          if (!step) return;
+          event.preventDefault();
+          moveProfileTo(state.profiles.indexOf(p), state.profiles.indexOf(p) + step, p.id);
+        });
+        wrap.appendChild(tab);
+
+        if (active && state.profiles.length > 1) {
+          const close = el('button', 'profile-close', '×');
+          close.type = 'button';
+          close.title = 'Delete profile';
+          close.setAttribute('aria-label', 'Delete ' + p.name);
+          close.addEventListener('click', () => deleteProfile(p));
+          wrap.appendChild(close);
+        }
+      }
+
+      wrap.addEventListener('dragstart', (event) => {
         draggedId = p.id;
         event.dataTransfer.effectAllowed = 'move';
         // Firefox will not start a drag without some data set.
         event.dataTransfer.setData('text/plain', p.id);
-        tab.classList.add('dragging');
+        wrap.classList.add('dragging');
       });
-      tab.addEventListener('dragend', () => {
+      wrap.addEventListener('dragend', () => {
         draggedId = null;
         clearDropTargets();
       });
-      tab.addEventListener('dragover', (event) => {
+      wrap.addEventListener('dragover', (event) => {
         if (draggedId === null) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
-        if (!tab.classList.contains('drop-target') && p.id !== draggedId) {
+        if (!wrap.classList.contains('drop-target') && p.id !== draggedId) {
           clearDropTargets();
-          tab.classList.add('drop-target');
+          wrap.classList.add('drop-target');
         }
       });
-      tab.addEventListener('dragleave', () => tab.classList.remove('drop-target'));
-      tab.addEventListener('drop', (event) => {
+      wrap.addEventListener('dragleave', () => wrap.classList.remove('drop-target'));
+      wrap.addEventListener('drop', (event) => {
         if (draggedId === null) return;
         event.preventDefault();
         const from = state.profiles.findIndex((x) => x.id === draggedId);
@@ -109,18 +138,15 @@
         moveProfileTo(from, to);
       });
 
-      tab.addEventListener('keydown', (event) => {
-        if (!event.altKey) return;
-        const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-        if (!step) return;
-        event.preventDefault();
-        const from = state.profiles.indexOf(p);
-        moveProfileTo(from, from + step, p.id);
-      });
-
-      els.profileList.appendChild(tab);
+      els.profileList.appendChild(wrap);
     });
-    els.btnDelete.disabled = state.profiles.length <= 1;
+
+    const add = el('button', 'profile-add', '+');
+    add.type = 'button';
+    add.title = 'New profile';
+    add.setAttribute('aria-label', 'New profile');
+    add.addEventListener('click', newProfile);
+    els.profileList.appendChild(add);
   }
 
   function clearDropTargets() {
@@ -136,10 +162,61 @@
     save();
     renderProfileList();
     if (focusId) {
-      const tab = els.profileList.querySelector('[data-id="' + focusId + '"]');
+      const wrap = els.profileList.querySelector('[data-id="' + focusId + '"]');
+      const tab = wrap && wrap.querySelector('.profile-tab');
       if (tab) tab.focus();
     }
     showToast('Profile order saved');
+  }
+
+  // ---------- inline rename ----------
+
+  function startRename(p) {
+    if (state.activeId !== p.id) {
+      state.activeId = p.id;
+      save();
+    }
+    editingId = p.id;
+    renderAll();
+    const input = els.profileList.querySelector('.profile-rename');
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  }
+
+  function renameInput(p) {
+    const input = el('input', 'profile-rename');
+    input.type = 'text';
+    input.maxLength = 40;
+    input.value = p.name;
+    input.setAttribute('aria-label', 'Profile name');
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        finishRename(p, input.value, true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        finishRename(p, '', false);
+      }
+    });
+    // Clicking elsewhere saves, the same as Enter.
+    input.addEventListener('blur', () => finishRename(p, input.value, true));
+    return input;
+  }
+
+  // Empty names are ignored and keep the old name. The guard stops a second call when the
+  // re-render removes the input, which can fire blur.
+  function finishRename(p, value, commit) {
+    if (editingId !== p.id) return;
+    editingId = null;
+    const name = value.trim();
+    if (commit && name && name !== p.name) {
+      p.name = name;
+      save();
+      showToast('Renamed');
+    }
+    renderAll();
   }
 
   function gearTitle(slot, profile) {
@@ -307,7 +384,7 @@
     return ui.openDialog(els.modal, opts);
   }
 
-  els.btnNew.addEventListener('click', async () => {
+  async function newProfile() {
     const name = await dialog({
       title: 'New profile',
       label: 'Profile name',
@@ -322,7 +399,24 @@
     save();
     renderAll();
     showToast('Created "' + name + '"');
-  });
+  }
+
+  async function deleteProfile(profile) {
+    if (state.profiles.length <= 1) return;
+    const confirmed = await dialog({
+      title: 'Delete profile',
+      message: 'Delete "' + profile.name + '"? This cannot be undone.',
+      okText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    state.profiles = state.profiles.filter((p) => p.id !== profile.id);
+    state.activeId = state.profiles[0].id;
+    save();
+    renderAll();
+    showToast('Deleted "' + profile.name + '"');
+  }
 
   els.btnClone.addEventListener('click', async () => {
     const source = activeProfile();
@@ -345,40 +439,6 @@
     save();
     renderAll();
     showToast('Cloned to "' + name + '"');
-  });
-
-  els.btnRename.addEventListener('click', async () => {
-    const profile = activeProfile();
-    const name = await dialog({
-      title: 'Rename profile',
-      label: 'Profile name',
-      value: profile.name,
-      okText: 'Save',
-    });
-    if (!name) return;
-
-    profile.name = name;
-    save();
-    renderProfileList();
-    showToast('Renamed');
-  });
-
-  els.btnDelete.addEventListener('click', async () => {
-    if (state.profiles.length <= 1) return;
-    const profile = activeProfile();
-    const confirmed = await dialog({
-      title: 'Delete profile',
-      message: 'Delete "' + profile.name + '"? This cannot be undone.',
-      okText: 'Delete',
-      danger: true,
-    });
-    if (!confirmed) return;
-
-    state.profiles = state.profiles.filter((p) => p.id !== profile.id);
-    state.activeId = state.profiles[0].id;
-    save();
-    renderAll();
-    showToast('Deleted "' + profile.name + '"');
   });
 
   renderAll();

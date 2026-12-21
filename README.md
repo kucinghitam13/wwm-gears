@@ -6,7 +6,11 @@ Live site: https://kucinghitam13.github.io/wwm-gears/
 
 ## Usage
 
-- **Profiles:** each profile is a tab. Click a tab to switch to it. Drag a tab onto another tab to move it there, or select a tab and press Alt+Left or Alt+Right to move it one place. The order is saved. **New** creates a profile, **Rename** renames the current one, and **Delete** removes it (the last profile can't be deleted).
+- **Profiles:** each profile is a tab. Click a tab to switch to it. Drag a tab onto another tab to move it there, or select a tab and press Alt+Left or Alt+Right to move it one place. The order is saved.
+  - **Add:** the **+** at the end of the tabs creates a profile.
+  - **Rename:** double-click the selected tab, type the new name, then press Enter or click away. Escape cancels. F2 also works on a focused tab.
+  - **Delete:** the **×** on the selected tab deletes it after a confirmation. The last profile can't be deleted, so its × is hidden.
+  - **Clone:** the **Clone** button copies the selected profile.
 - **Martial arts:** pick a **Primary** and a **Secondary** martial art. The list is grouped by category (Bamboocut, Bellstrike, Silkbind, Stonesplit) and then by family. Click a category to fold or unfold it. An art chosen for Primary is greyed out in Secondary, and the reverse. Each option shows its icon. The gear titles then show the weapon, e.g. `Primary (Dual Blades)`.
 - **Gears:** pick a stat in each row's dropdown and enter its value. Values accept one decimal place (for example `76.1`).
 - **Stat pool:** for each stat, **Count** is how many gear rows use it and **Total** is the sum of the values entered.
