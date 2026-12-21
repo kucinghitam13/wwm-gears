@@ -35,8 +35,8 @@
     { family: 'Silkbind Wings', name: 'Willowbend Fan', weapon: 'Fan' },
     { family: 'Stonesplit Might', name: 'Thundercry Blade', weapon: 'Mo Blade' },
     { family: 'Stonesplit Might', name: 'Stormbreaker Spear', weapon: 'Spear' },
-    { family: 'Stonesplit Might', name: 'Snowparting Blade', weapon: 'Heng Blade' },
-    { family: 'Stonesplit Might', name: 'Phalanxbane Blade', weapon: 'Mo Blade' },
+    { family: 'Stonesplit Strength', name: 'Snowparting Blade', weapon: 'Heng Blade' },
+    { family: 'Stonesplit Strength', name: 'Phalanxbane Blade', weapon: 'Mo Blade' },
   ];
 
   const ART_SLOTS = { primary: 'Primary', secondary: 'Secondary' };
