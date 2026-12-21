@@ -82,6 +82,11 @@ body {
   margin-bottom: 20px;
 }
 
+.martial-bar {
+  justify-content: flex-start;
+  gap: 24px;
+}
+
 .profile-select-wrap {
   display: flex;
   flex-direction: column;
