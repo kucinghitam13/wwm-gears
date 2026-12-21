@@ -61,7 +61,7 @@
       if (art && art.icon) li.appendChild(iconNode(art.icon));
       li.appendChild(el('span', '', art ? art.name : '—'));
       list.appendChild(li);
-      items.push({ value, art, li, bucket: currentBucket });
+      items.push({ value, art, li, bucket: currentBucket, disabled: false });
       track(li);
     }
 
@@ -138,8 +138,9 @@
       }
     }
 
+    // Options a keyboard user can land on: visible and not disabled.
     function visibleIndexes() {
-      return items.map((_, i) => i).filter((i) => !items[i].li.hidden);
+      return items.map((_, i) => i).filter((i) => !items[i].li.hidden && !items[i].disabled);
     }
 
     function setActive(index) {
@@ -189,7 +190,19 @@
       items[activeIndex].li.classList.remove('active');
     }
 
+    // Greys out the option for `v` (the art the other slot already uses). '' disables nothing.
+    function setBlockedValue(v) {
+      for (const it of items) {
+        it.disabled = !!v && it.value === v;
+        it.li.setAttribute('aria-disabled', String(it.disabled));
+        it.li.classList.toggle('disabled', it.disabled);
+        it.li.title = it.disabled ? 'Already chosen for the other martial art' : '';
+      }
+      if (open && items[activeIndex].disabled) setActive(0);
+    }
+
     function choose(index) {
+      if (items[index].disabled) return;
       const next = items[index].value;
       closeList();
       setValue(next);
@@ -258,6 +271,7 @@
 
     return {
       setValue,
+      setBlockedValue,
       getValue: () => value,
     };
   }

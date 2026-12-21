@@ -251,6 +251,11 @@ body {
   background: var(--input-bg);
 }
 
+.art-option.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .art-option[aria-selected="true"] {
   font-weight: 600;
   color: var(--accent);

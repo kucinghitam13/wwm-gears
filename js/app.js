@@ -173,8 +173,16 @@
     for (const key of Object.keys(artPickers)) {
       artPickers[key].setValue(activeProfile().martialArts[key]);
     }
+    syncArtBlocks();
     buildGears();
     renderPool();
+  }
+
+  // A martial art can be used in only one of Primary and Secondary.
+  function syncArtBlocks() {
+    const arts = activeProfile().martialArts;
+    artPickers.primary.setBlockedValue(arts.secondary);
+    artPickers.secondary.setBlockedValue(arts.primary);
   }
 
   const artPickers = {
@@ -193,6 +201,7 @@
   function setMartialArt(key, value) {
     activeProfile().martialArts[key] = value;
     save();
+    syncArtBlocks();
     buildGears();
   }
 

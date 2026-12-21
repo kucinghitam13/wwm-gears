@@ -48,6 +48,10 @@
     for (const key of Object.keys(artSlots)) {
       martialArts[key] = findArt(arts[key]) ? arts[key] : '';
     }
+    // The same art cannot be both Primary and Secondary. Older saves may have it; clear Secondary.
+    if (martialArts.secondary && martialArts.secondary === martialArts.primary) {
+      martialArts.secondary = '';
+    }
 
     return {
       id: raw && typeof raw.id === 'string' ? raw.id : newId(),
