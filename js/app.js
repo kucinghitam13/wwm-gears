@@ -4,7 +4,7 @@
   const STORAGE_KEY = 'wwm-gears-profiles';
   const ROWS_PER_GEAR = 5;
 
-  // Same gear layout as the "Gears" tab of the Where Winds Meet sheet.
+  // Gear layout: two rows of four slots.
   const GEAR_ROWS = [
     ['Primary', 'Secondary', 'Helm', 'Chestpiece'],
     ['Disc', 'Pendant', 'Greaves', 'Bracer'],
@@ -260,7 +260,7 @@
     return String(Number(n.toFixed(4)));
   }
 
-  // Count = how many gear stat rows use the stat (same as the sheet's COUNTIF).
+  // Count = how many gear stat rows use the stat.
   // Total = sum of the values entered for that stat.
   function renderPool() {
     const profile = activeProfile();
