@@ -1,6 +1,6 @@
 # WWM Gear Set Planner
 
-A static web page for planning Where Winds Meet gear stats. It mirrors the layout of the `Gears` tab in the Where Winds Meet spreadsheet: 8 gears, each with up to 5 stat rows, and a stat pool on the right.
+A static web page for planning Where Winds Meet gear stats. It has 8 gears, each with up to 5 stat rows, and a stat pool on the right.
 
 Live site: https://kucinghitam13.github.io/wwm-gears/
 
