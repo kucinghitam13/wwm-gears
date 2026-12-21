@@ -7,6 +7,7 @@ Live site: https://kucinghitam13.github.io/wwm-gears/
 ## Usage
 
 - **Profiles:** use the dropdown to switch profiles. **New** creates one, **Rename** renames the current one, and **Delete** removes it (the last profile can't be deleted).
+- **Martial arts:** pick a **Primary** and a **Secondary** martial art. Each option shows its icon. The gear titles then show the weapon, e.g. `Primary (Dual Blades)`.
 - **Gears:** pick a stat in each row's dropdown and enter its value. Values accept one decimal place (for example `76.1`).
 - **Stat pool:** for each stat, **Count** is how many gear rows use it and **Total** is the sum of the values entered.
 - **Saving:** every change is saved automatically in this browser's `localStorage`. Nothing is sent to a server, so profiles stay on the device and browser where they were made.
@@ -25,9 +26,11 @@ The rules are defined in `js/data/stat-rules.js` (`slotRules`).
 ```
 index.html              page structure
 css/styles.css          layout and theme (follows light/dark mode)
+assets/martial-arts/    icon for each martial art
 js/data/                game data: gear layout, martial arts, stat rules
 js/core/                stat rule logic and profile storage (no DOM)
 js/ui/dialog.js         in-page dialog
+js/ui/art-picker.js     martial art dropdown with icons
 js/app.js               rendering and page wiring
 ```
 
