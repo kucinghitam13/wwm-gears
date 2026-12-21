@@ -15,7 +15,7 @@
   }
 
   // root: container element the picker fills.
-  // opts.arts: [{ family, name, icon? }] in display order.
+  // opts.arts: [{ category, family, name, icon? }] in display order.
   // opts.labelId: id of the visible label, used for aria-labelledby.
   // opts.onChange(value): called with the chosen art name, or '' for none.
   function createArtPicker(root, opts) {
@@ -67,14 +67,25 @@
       return img;
     }
 
+    // Headings are not selectable: category (e.g. Bamboocut), then family (e.g. Bamboocut Wind).
+    function addHeading(text, className) {
+      const li = el('li', className, text);
+      li.setAttribute('role', 'presentation');
+      list.appendChild(li);
+    }
+
     addItem('', null);
+    let lastCategory = null;
     let lastFamily = null;
     for (const art of opts.arts) {
+      if (art.category !== lastCategory) {
+        lastCategory = art.category;
+        lastFamily = null;
+        addHeading(art.category, 'art-category-label');
+      }
       if (art.family !== lastFamily) {
         lastFamily = art.family;
-        const heading = el('li', 'art-group-label', art.family);
-        heading.setAttribute('role', 'presentation');
-        list.appendChild(heading);
+        addHeading(art.family, 'art-family-label');
       }
       addItem(art.name, art);
     }
