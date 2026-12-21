@@ -94,7 +94,6 @@ body {
   min-width: 220px;
 }
 
-.profile-select,
 .stat-select,
 .value-input {
   font: inherit;
@@ -105,9 +104,55 @@ body {
   padding: 6px 8px;
 }
 
-.profile-select:focus,
 .stat-select:focus,
 .value-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Profile tabs: click to switch, drag to reorder */
+.profile-list-wrap {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-tab {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: grab;
+  user-select: none;
+}
+
+.profile-tab:hover {
+  border-color: var(--accent);
+}
+
+.profile-tab.active {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.profile-tab.dragging {
+  opacity: 0.5;
+}
+
+.profile-tab.drop-target {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.profile-tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

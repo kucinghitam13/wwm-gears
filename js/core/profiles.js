@@ -89,6 +89,19 @@
     return state.profiles.find((p) => p.id === state.activeId) || state.profiles[0];
   }
 
+  // Moves the profile at `fromIndex` so it ends up at `toIndex`. The saved order is the
+  // order of state.profiles, so this is all that is needed to persist it. Returns false
+  // if nothing changed.
+  function moveProfile(state, fromIndex, toIndex) {
+    const last = state.profiles.length - 1;
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex > last || toIndex > last) {
+      return false;
+    }
+    const [profile] = state.profiles.splice(fromIndex, 1);
+    state.profiles.splice(toIndex, 0, profile);
+    return true;
+  }
+
   window.WWM.profiles = {
     STORAGE_KEY,
     GEAR_SLOTS,
@@ -100,5 +113,6 @@
     loadState,
     saveState,
     activeProfile,
+    moveProfile,
   };
 })();

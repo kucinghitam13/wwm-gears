@@ -19,10 +19,10 @@
     </header>
 
     <div class="profile-bar">
-      <label class="profile-select-wrap" for="profile-select">
-        <span class="label">Profile</span>
-        <select id="profile-select" class="profile-select"></select>
-      </label>
+      <div class="profile-select-wrap profile-list-wrap">
+        <span class="label" id="profile-list-label">Profile (drag to reorder)</span>
+        <div id="profile-list" class="profile-list" role="group" aria-labelledby="profile-list-label"></div>
+      </div>
       <div class="profile-actions">
         <button type="button" class="btn" id="btn-new">New</button>
         <button type="button" class="btn" id="btn-clone">Clone</button>

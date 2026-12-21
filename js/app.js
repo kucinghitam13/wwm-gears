@@ -10,7 +10,7 @@
   const { GEAR_SLOTS, findArt } = profiles;
 
   const els = {
-    select: document.getElementById('profile-select'),
+    profileList: document.getElementById('profile-list'),
     primaryArt: document.getElementById('primary-art'),
     secondaryArt: document.getElementById('secondary-art'),
     btnNew: document.getElementById('btn-new'),
@@ -56,15 +56,90 @@
     return node;
   }
 
-  function renderProfileSelect() {
-    els.select.innerHTML = '';
-    for (const p of state.profiles) {
-      const opt = el('option', '', p.name);
-      opt.value = p.id;
-      opt.selected = p.id === state.activeId;
-      els.select.appendChild(opt);
-    }
+  // Profiles are shown as tabs in saved order. Click to switch, drag onto another tab to
+  // move it there, or select a tab and press Alt+Left/Right to move it one place.
+  let draggedId = null;
+
+  function renderProfileList() {
+    els.profileList.innerHTML = '';
+    state.profiles.forEach((p) => {
+      const active = p.id === state.activeId;
+      const tab = el('button', 'profile-tab' + (active ? ' active' : ''), p.name);
+      tab.type = 'button';
+      tab.dataset.id = p.id;
+      tab.draggable = true;
+      tab.setAttribute('aria-pressed', String(active));
+      tab.title = 'Drag to reorder. Alt+Left/Right also moves it.';
+
+      tab.addEventListener('click', () => {
+        if (p.id === state.activeId) return;
+        state.activeId = p.id;
+        save();
+        renderAll();
+      });
+
+      tab.addEventListener('dragstart', (event) => {
+        draggedId = p.id;
+        event.dataTransfer.effectAllowed = 'move';
+        // Firefox will not start a drag without some data set.
+        event.dataTransfer.setData('text/plain', p.id);
+        tab.classList.add('dragging');
+      });
+      tab.addEventListener('dragend', () => {
+        draggedId = null;
+        clearDropTargets();
+      });
+      tab.addEventListener('dragover', (event) => {
+        if (draggedId === null) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        if (!tab.classList.contains('drop-target') && p.id !== draggedId) {
+          clearDropTargets();
+          tab.classList.add('drop-target');
+        }
+      });
+      tab.addEventListener('dragleave', () => tab.classList.remove('drop-target'));
+      tab.addEventListener('drop', (event) => {
+        if (draggedId === null) return;
+        event.preventDefault();
+        const from = state.profiles.findIndex((x) => x.id === draggedId);
+        const to = state.profiles.indexOf(p);
+        clearDropTargets();
+        draggedId = null;
+        moveProfileTo(from, to);
+      });
+
+      tab.addEventListener('keydown', (event) => {
+        if (!event.altKey) return;
+        const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const from = state.profiles.indexOf(p);
+        moveProfileTo(from, from + step, p.id);
+      });
+
+      els.profileList.appendChild(tab);
+    });
     els.btnDelete.disabled = state.profiles.length <= 1;
+  }
+
+  function clearDropTargets() {
+    for (const node of els.profileList.querySelectorAll('.drop-target, .dragging')) {
+      node.classList.remove('drop-target', 'dragging');
+    }
+  }
+
+  // Moves a profile and saves. `focusId` keeps keyboard focus on the moved tab after the
+  // list is rebuilt.
+  function moveProfileTo(from, to, focusId) {
+    if (!profiles.moveProfile(state, from, to)) return;
+    save();
+    renderProfileList();
+    if (focusId) {
+      const tab = els.profileList.querySelector('[data-id="' + focusId + '"]');
+      if (tab) tab.focus();
+    }
+    showToast('Profile order saved');
   }
 
   function gearTitle(slot, profile) {
@@ -169,7 +244,7 @@
   }
 
   function renderAll() {
-    renderProfileSelect();
+    renderProfileList();
     for (const key of Object.keys(artPickers)) {
       artPickers[key].setValue(activeProfile().martialArts[key]);
     }
@@ -232,12 +307,6 @@
     return ui.openDialog(els.modal, opts);
   }
 
-  els.select.addEventListener('change', () => {
-    state.activeId = els.select.value;
-    save();
-    renderAll();
-  });
-
   els.btnNew.addEventListener('click', async () => {
     const name = await dialog({
       title: 'New profile',
@@ -290,7 +359,7 @@
 
     profile.name = name;
     save();
-    renderProfileSelect();
+    renderProfileList();
     showToast('Renamed');
   });
 
