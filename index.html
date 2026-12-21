@@ -57,6 +57,21 @@
     </div>
   </div>
 
+  <dialog id="modal" class="modal" aria-labelledby="modal-title">
+    <form id="modal-form" class="modal-form" method="dialog">
+      <h2 id="modal-title" class="modal-title"></h2>
+      <p id="modal-message" class="modal-message" hidden></p>
+      <label id="modal-field" class="modal-field">
+        <span id="modal-label" class="label"></span>
+        <input id="modal-input" class="modal-input" type="text" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="modal-cancel">Cancel</button>
+        <button type="submit" class="btn" id="modal-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="js/app.js"></script>

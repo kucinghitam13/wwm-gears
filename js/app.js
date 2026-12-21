@@ -108,6 +108,17 @@
     secondaryArt: document.getElementById('secondary-art'),
     btnNew: document.getElementById('btn-new'),
     btnClone: document.getElementById('btn-clone'),
+    modal: {
+      dialog: document.getElementById('modal'),
+      form: document.getElementById('modal-form'),
+      title: document.getElementById('modal-title'),
+      message: document.getElementById('modal-message'),
+      fieldWrap: document.getElementById('modal-field'),
+      label: document.getElementById('modal-label'),
+      input: document.getElementById('modal-input'),
+      ok: document.getElementById('modal-ok'),
+      cancel: document.getElementById('modal-cancel'),
+    },
     btnRename: document.getElementById('btn-rename'),
     btnDelete: document.getElementById('btn-delete'),
     grid: document.getElementById('gear-grid'),
@@ -419,30 +430,87 @@
     renderAll();
   });
 
-  els.btnNew.addEventListener('click', () => {
-    const name = window.prompt('Name for the new profile:', uniqueName('Profile'));
-    if (name === null) return;
-    const trimmed = name.trim();
-    if (!trimmed) return;
+  // In-page dialog replacing window.prompt / window.confirm.
+  // Resolves with the trimmed text (input mode), true (confirm mode), or null if cancelled.
+  function openDialog(opts) {
+    return new Promise((resolve) => {
+      const isInput = opts.label !== undefined;
+      els.modal.title.textContent = opts.title;
+      els.modal.message.textContent = opts.message || '';
+      els.modal.message.hidden = !opts.message;
+      els.modal.fieldWrap.hidden = !isInput;
+      els.modal.label.textContent = isInput ? opts.label : '';
+      els.modal.input.value = opts.value || '';
+      els.modal.ok.textContent = opts.okText || 'OK';
+      els.modal.ok.classList.toggle('btn-danger', !!opts.danger);
 
-    const profile = createProfile(trimmed);
+      let result = null;
+
+      const onSubmit = (event) => {
+        event.preventDefault();
+        if (isInput) {
+          const text = els.modal.input.value.trim();
+          if (!text) {
+            els.modal.input.focus();
+            return;
+          }
+          result = text;
+        } else {
+          result = true;
+        }
+        els.modal.dialog.close();
+      };
+
+      const onCancel = () => els.modal.dialog.close();
+
+      const onClose = () => {
+        els.modal.form.removeEventListener('submit', onSubmit);
+        els.modal.cancel.removeEventListener('click', onCancel);
+        els.modal.dialog.removeEventListener('close', onClose);
+        resolve(result);
+      };
+
+      els.modal.form.addEventListener('submit', onSubmit);
+      els.modal.cancel.addEventListener('click', onCancel);
+      els.modal.dialog.addEventListener('close', onClose);
+      els.modal.dialog.showModal();
+      if (isInput) {
+        els.modal.input.focus();
+        els.modal.input.select();
+      }
+    });
+  }
+
+  els.btnNew.addEventListener('click', async () => {
+    const name = await openDialog({
+      title: 'New profile',
+      label: 'Profile name',
+      value: uniqueName('Profile'),
+      okText: 'Create',
+    });
+    if (!name) return;
+
+    const profile = createProfile(name);
     state.profiles.push(profile);
     state.activeId = profile.id;
     saveState();
     renderAll();
-    showToast('Created "' + trimmed + '"');
+    showToast('Created "' + name + '"');
   });
 
-  els.btnClone.addEventListener('click', () => {
+  els.btnClone.addEventListener('click', async () => {
     const source = activeProfile();
-    const name = window.prompt('Name for the cloned profile:', uniqueName(source.name + ' copy'));
-    if (name === null) return;
-    const trimmed = name.trim();
-    if (!trimmed) return;
+    const name = await openDialog({
+      title: 'Clone profile',
+      label: 'Name for the cloned profile',
+      value: uniqueName(source.name + ' copy'),
+      okText: 'Clone',
+    });
+    if (!name) return;
 
     // Deep copy so later edits to one profile don't touch the other.
     const copy = normalizeProfile({
-      name: trimmed,
+      name,
       gears: JSON.parse(JSON.stringify(source.gears)),
       martialArts: { ...source.martialArts },
     });
@@ -450,26 +518,35 @@
     state.activeId = copy.id;
     saveState();
     renderAll();
-    showToast('Cloned to "' + trimmed + '"');
+    showToast('Cloned to "' + name + '"');
   });
 
-  els.btnRename.addEventListener('click', () => {
+  els.btnRename.addEventListener('click', async () => {
     const profile = activeProfile();
-    const name = window.prompt('Rename profile:', profile.name);
-    if (name === null) return;
-    const trimmed = name.trim();
-    if (!trimmed) return;
+    const name = await openDialog({
+      title: 'Rename profile',
+      label: 'Profile name',
+      value: profile.name,
+      okText: 'Save',
+    });
+    if (!name) return;
 
-    profile.name = trimmed;
+    profile.name = name;
     saveState();
     renderProfileSelect();
     showToast('Renamed');
   });
 
-  els.btnDelete.addEventListener('click', () => {
+  els.btnDelete.addEventListener('click', async () => {
     if (state.profiles.length <= 1) return;
     const profile = activeProfile();
-    if (!window.confirm('Delete profile "' + profile.name + '"? This cannot be undone.')) return;
+    const confirmed = await openDialog({
+      title: 'Delete profile',
+      message: 'Delete "' + profile.name + '"? This cannot be undone.',
+      okText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     state.profiles = state.profiles.filter((p) => p.id !== profile.id);
     state.activeId = state.profiles[0].id;
