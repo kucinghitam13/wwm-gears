@@ -5,7 +5,7 @@
 
   const { data, rules, profiles, ui } = window.WWM;
   const { rows: gearRows } = data.gears;
-  const { martialArts, artSlots } = data;
+  const { martialArts, artSlots, familyIcons } = data;
   const { STATS } = rules;
   const { GEAR_SLOTS, findArt } = profiles;
 
@@ -340,11 +340,13 @@
   const artPickers = {
     primary: ui.createArtPicker(els.primaryArt, {
       arts: martialArts,
+      familyIcons,
       labelId: 'primary-art-label',
       onChange: (value) => setMartialArt('primary', value),
     }),
     secondary: ui.createArtPicker(els.secondaryArt, {
       arts: martialArts,
+      familyIcons,
       labelId: 'secondary-art-label',
       onChange: (value) => setMartialArt('secondary', value),
     }),

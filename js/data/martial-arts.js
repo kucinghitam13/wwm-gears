@@ -1,5 +1,6 @@
 // Martial arts: category, family, weapon, and icon (under assets/martial-arts/).
 // Categories group families in the dropdown. To add an art, add one entry here and drop its icon in assets/martial-arts/.
+// familyIcons maps a family to its logo under assets/paths/.
 (function () {
   'use strict';
 
@@ -7,6 +8,7 @@
   window.WWM.data = window.WWM.data || {};
 
   const ICON_DIR = 'assets/martial-arts/';
+  const FAMILY_ICON_DIR = 'assets/paths/';
 
   window.WWM.data.martialArts = [
     { category: 'Bamboocut', family: 'Bamboocut Draught', name: 'Skystrike Gauntlets', weapon: 'Gauntlets', icon: ICON_DIR + 'skystrike-gauntlets.png' },
@@ -34,6 +36,22 @@
     { category: 'Stonesplit', family: 'Stonesplit Strength', name: 'Snowparting Blade', weapon: 'Heng Blade', icon: ICON_DIR + 'snowparting-blade.png' },
     { category: 'Stonesplit', family: 'Stonesplit Strength', name: 'Phalanxbane Blade', weapon: 'Mo Blade', icon: ICON_DIR + 'phalanxbane-blade.png' },
   ];
+
+  // Logo shown before each family heading in the dropdown. Files live under assets/paths/.
+  window.WWM.data.familyIcons = {
+    'Bamboocut Draught': FAMILY_ICON_DIR + 'bamboocut-draught.png',
+    'Bamboocut Wind': FAMILY_ICON_DIR + 'bamboocut-wind.png',
+    'Bamboocut Kite': FAMILY_ICON_DIR + 'bamboocut-kite.png',
+    'Bamboocut Dust': FAMILY_ICON_DIR + 'bamboocut-dust.png',
+    'Bellstrike Splendor': FAMILY_ICON_DIR + 'bellstrike-splendor.png',
+    'Bellstrike Umbra': FAMILY_ICON_DIR + 'bellstrike-umbra.png',
+    'Bellstrike Bolt': FAMILY_ICON_DIR + 'bellstrike-bolt.png',
+    'Silkbind Deluge': FAMILY_ICON_DIR + 'silkbind-deluge.png',
+    'Silkbind Jade': FAMILY_ICON_DIR + 'silkbind-jade.png',
+    'Silkbind Wings': FAMILY_ICON_DIR + 'silkbind-wings.png',
+    'Stonesplit Might': FAMILY_ICON_DIR + 'stonesplit-might.png',
+    'Stonesplit Strength': FAMILY_ICON_DIR + 'stonesplit-strength.png',
+  };
 
   // Which gear slot shows the weapon for each martial art key on a profile.
   window.WWM.data.artSlots = { primary: 'Primary', secondary: 'Secondary' };

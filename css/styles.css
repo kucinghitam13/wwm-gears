@@ -336,9 +336,20 @@ body {
 }
 
 .art-family-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 10px 2px 18px;
   font-size: 0.75rem;
   color: var(--text-muted);
+}
+
+.art-family-icon {
+  width: auto;
+  height: 18px;
+  max-width: 80px;
+  flex-shrink: 0;
+  object-fit: contain;
 }
 
 .art-option {

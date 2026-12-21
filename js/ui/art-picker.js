@@ -18,6 +18,7 @@
 
   // root: container element the picker fills.
   // opts.arts: [{ category, family, name, icon? }] in display order.
+  // opts.familyIcons: { [family]: src } logos shown before family headings.
   // opts.labelId: id of the visible label, used for aria-labelledby.
   // opts.onChange(value): called with the chosen art name, or '' for none.
   function createArtPicker(root, opts) {
@@ -65,8 +66,8 @@
       track(li);
     }
 
-    function iconNode(src) {
-      const img = el('img', 'art-icon');
+    function iconNode(src, className) {
+      const img = el('img', className || 'art-icon');
       img.src = src;
       img.alt = '';
       img.width = 24;
@@ -77,10 +78,12 @@
       return img;
     }
 
-    // Family headings are not selectable.
-    function addFamilyHeading(text) {
-      const li = el('li', 'art-family-label', text);
+    // Family headings are not selectable. The logo, if any, sits before the name.
+    function addFamilyHeading(text, iconSrc) {
+      const li = el('li', 'art-family-label');
       li.setAttribute('role', 'presentation');
+      if (iconSrc) li.appendChild(iconNode(iconSrc, 'art-family-icon'));
+      li.appendChild(el('span', '', text));
       list.appendChild(li);
       track(li);
     }
@@ -113,7 +116,7 @@
       }
       if (art.family !== lastFamily) {
         lastFamily = art.family;
-        addFamilyHeading(art.family);
+        addFamilyHeading(art.family, opts.familyIcons && opts.familyIcons[art.family]);
       }
       addItem(art.name, art);
     }

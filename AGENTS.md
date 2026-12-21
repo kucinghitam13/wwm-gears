@@ -12,6 +12,7 @@ Static web app for planning Where Winds Meet gear stats, with saved profiles. Ho
 - `js/ui/`: reusable UI pieces. `dialog.js` (the in-page dialog), `art-picker.js` (the martial art dropdown with icons).
 - `js/app.js`: wiring and rendering (grid, stat pool, profile bar, martial arts, toast).
 - `assets/martial-arts/`: one icon per martial art, referenced from `js/data/martial-arts.js`. Files are PNG, except two WebP ones (`trialedge-spear.webp`, `peakwane-spear.webp`).
+- `assets/paths/`: one logo per family (the band), shown on the left of each family heading in the dropdown. Referenced from `familyIcons` in `js/data/martial-arts.js`. Files are PNG, named after the family in lowercase with hyphens (e.g. `silkbind-jade.png`).
 - `README.md`: user-facing description. Keep it in sync with features.
 
 Everything shares one global, `window.WWM`. Each file adds its part (`WWM.data`, `WWM.rules`, `WWM.profiles`, `WWM.ui`). A file can only use what a file loaded before it defines, so keep the order in `index.html`.
