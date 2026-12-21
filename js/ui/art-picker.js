@@ -2,6 +2,8 @@
 // images, so this is a select-only combobox that follows the ARIA listbox pattern.
 // Keys: Enter/Space/ArrowDown open; ArrowUp/Down/Home/End move; Enter/Space choose;
 // Escape or Tab closes.
+// Category headings fold their families and arts with a mouse or touch click. Folding is
+// not keyboard-operable yet; keyboard users can reach every art while a category is open.
 (function () {
   'use strict';
 
@@ -42,7 +44,14 @@
     list.hidden = true;
 
     // items[i] is one selectable option; index 0 is the "none" choice.
+    // item.bucket is the category it belongs to (null for "none").
     const items = [];
+    const categories = [];
+    let currentBucket = null;
+
+    function track(node) {
+      if (currentBucket) currentBucket.nodes.push(node);
+    }
 
     function addItem(value, art) {
       const li = el('li', 'art-option');
@@ -52,7 +61,8 @@
       if (art && art.icon) li.appendChild(iconNode(art.icon));
       li.appendChild(el('span', '', art ? art.name : '—'));
       list.appendChild(li);
-      items.push({ value, art, li });
+      items.push({ value, art, li, bucket: currentBucket });
+      track(li);
     }
 
     function iconNode(src) {
@@ -67,11 +77,29 @@
       return img;
     }
 
-    // Headings are not selectable: category (e.g. Bamboocut), then family (e.g. Bamboocut Wind).
-    function addHeading(text, className) {
-      const li = el('li', className, text);
+    // Family headings are not selectable.
+    function addFamilyHeading(text) {
+      const li = el('li', 'art-family-label', text);
       li.setAttribute('role', 'presentation');
       list.appendChild(li);
+      track(li);
+    }
+
+    // Category headings are buttons that fold the families and arts under them.
+    function addCategory(name) {
+      const li = el('li', 'art-category');
+      li.setAttribute('role', 'presentation');
+      const toggle = el('button', 'art-category-toggle', name);
+      toggle.type = 'button';
+      toggle.tabIndex = -1;
+      toggle.setAttribute('aria-expanded', 'true');
+      li.appendChild(toggle);
+      list.appendChild(li);
+
+      const bucket = { li, toggle, expanded: true, nodes: [] };
+      toggle.addEventListener('click', () => setExpanded(bucket, !bucket.expanded));
+      categories.push(bucket);
+      return bucket;
     }
 
     addItem('', null);
@@ -81,11 +109,11 @@
       if (art.category !== lastCategory) {
         lastCategory = art.category;
         lastFamily = null;
-        addHeading(art.category, 'art-category-label');
+        currentBucket = addCategory(art.category);
       }
       if (art.family !== lastFamily) {
         lastFamily = art.family;
-        addHeading(art.family, 'art-family-label');
+        addFamilyHeading(art.family);
       }
       addItem(art.name, art);
     }
@@ -110,18 +138,42 @@
       }
     }
 
+    function visibleIndexes() {
+      return items.map((_, i) => i).filter((i) => !items[i].li.hidden);
+    }
+
     function setActive(index) {
       const prev = items[activeIndex];
       if (prev) prev.li.classList.remove('active');
-      activeIndex = (index + items.length) % items.length;
+      activeIndex = index;
       const next = items[activeIndex];
       next.li.classList.add('active');
       button.setAttribute('aria-activedescendant', next.li.id);
       next.li.scrollIntoView({ block: 'nearest' });
     }
 
+    // Moves the highlight by `step` visible options, wrapping at the ends.
+    function move(step) {
+      const vis = visibleIndexes();
+      const pos = vis.indexOf(activeIndex);
+      const from = pos === -1 ? (step > 0 ? -1 : vis.length) : pos;
+      setActive(vis[(from + step + vis.length) % vis.length]);
+    }
+
+    function setExpanded(bucket, expanded) {
+      bucket.expanded = expanded;
+      bucket.toggle.setAttribute('aria-expanded', String(expanded));
+      bucket.li.classList.toggle('collapsed', !expanded);
+      for (const node of bucket.nodes) node.hidden = !expanded;
+      // Do not leave the highlight on an option that just got hidden.
+      if (open && items[activeIndex].li.hidden) setActive(0);
+    }
+
     function openList() {
       if (open) return;
+      // Show the category that holds the current choice, so it is visible when the list opens.
+      const current = items[indexOf(value)];
+      if (current.bucket && !current.bucket.expanded) setExpanded(current.bucket, true);
       open = true;
       list.hidden = false;
       button.setAttribute('aria-expanded', 'true');
@@ -161,17 +213,19 @@
       }
       switch (event.key) {
         case 'ArrowDown':
-          setActive(activeIndex + 1);
+          move(1);
           break;
         case 'ArrowUp':
-          setActive(activeIndex - 1);
+          move(-1);
           break;
         case 'Home':
-          setActive(0);
+          setActive(visibleIndexes()[0]);
           break;
-        case 'End':
-          setActive(items.length - 1);
+        case 'End': {
+          const vis = visibleIndexes();
+          setActive(vis[vis.length - 1]);
           break;
+        }
         case 'Enter':
         case ' ':
           choose(activeIndex);
