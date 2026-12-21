@@ -7,7 +7,7 @@ Live site: https://kucinghitam13.github.io/wwm-gears/
 ## Usage
 
 - **Profiles:** use the dropdown to switch profiles. **New** creates one, **Rename** renames the current one, and **Delete** removes it (the last profile can't be deleted).
-- **Martial arts:** pick a **Primary** and a **Secondary** martial art. The list is grouped by category (Bamboocut, Bellstrike, Silkbind, Stonesplit) and then by family. Each option shows its icon. The gear titles then show the weapon, e.g. `Primary (Dual Blades)`.
+- **Martial arts:** pick a **Primary** and a **Secondary** martial art. The list is grouped by category (Bamboocut, Bellstrike, Silkbind, Stonesplit) and then by family. Click a category to fold or unfold it. Each option shows its icon. The gear titles then show the weapon, e.g. `Primary (Dual Blades)`.
 - **Gears:** pick a stat in each row's dropdown and enter its value. Values accept one decimal place (for example `76.1`).
 - **Stat pool:** for each stat, **Count** is how many gear rows use it and **Total** is the sum of the values entered.
 - **Saving:** every change is saved automatically in this browser's `localStorage`. Nothing is sent to a server, so profiles stay on the device and browser where they were made.
