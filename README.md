@@ -1,0 +1,35 @@
+# WWM Gear Set Planner
+
+A static web page for planning Where Winds Meet gear stats. It mirrors the layout of the `Gears` tab in the Where Winds Meet spreadsheet: 8 gears, each with up to 5 stat rows, and a stat pool on the right.
+
+Live site: https://kucinghitam13.github.io/wwm-gears/
+
+## Usage
+
+- **Profiles:** use the dropdown to switch profiles. **New** creates one, **Rename** renames the current one, and **Delete** removes it (the last profile can't be deleted).
+- **Gears:** pick a stat in each row's dropdown and enter its value. Values accept one decimal place (for example `76.1`).
+- **Stat pool:** for each stat, **Count** is how many gear rows use it and **Total** is the sum of the values entered.
+- **Saving:** every change is saved automatically in this browser's `localStorage`. Nothing is sent to a server, so profiles stay on the device and browser where they were made.
+
+## Stat rules
+
+- Each gear has a list of allowed stats. Helm and Chestpiece, Greaves and Bracer, Pendant and Disc, and the two weapons each have their own list.
+- The first row is the **initial stat**. It has its own, shorter list of allowed stats.
+- A stat can appear at most once per gear, except the initial stat, which can appear twice.
+- A choice that breaks a rule is shown with a red border. The value is kept so you can fix it.
+
+The rules are defined in `js/app.js` (`SLOT_RULES`).
+
+## Project layout
+
+```
+index.html        page structure
+css/styles.css    layout and theme (follows light/dark mode)
+js/app.js         profiles, stat rules, storage, and rendering
+```
+
+No build step or dependencies are needed. Open `index.html` in a browser, or serve the folder with any static file server.
+
+## Deployment
+
+GitHub Pages serves the `main` branch from the root folder. Each push to `main` updates the live site after a short build.
